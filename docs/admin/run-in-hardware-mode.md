@@ -10,22 +10,33 @@
 
 ## Increase max process limit
 
-sgxwallet requires setting Linux ulimit to at least 65535.
+sgxwallet requires an open file limit (`ulimit -n`) of at least 65535. It checks the limit at startup and does not start if the limit is lower.
 
-To display you current limit, run
+The `docker-compose.yml` files in `run_sgx` and `run_sgx_sim` set this limit for the sgxwallet container, so you do not need to change it on the host:
 
+```yaml
+ulimits:
+  nofile:
+    soft: 65535
+    hard: 65535
 ```
-ulimit -n
+
+Keep this setting when you edit `docker-compose.yml`. If you start the container with `docker run` instead, pass `--ulimit nofile=65535:65535`.
+
+To display the limit inside the running container, run from the `run_sgx` or `run_sgx_sim` directory
+
+```bash
+sudo docker-compose exec sgxwallet bash -c 'ulimit -n'
 ```
 
-If you current ulimit is less than 65535, please set it to 65535 by editing /etc/systemd/system.conf
+Without this setting, the container inherits the limit from the host. If that limit is less than 65535, set it to 65535 by editing /etc/systemd/system.conf
 and setting
 
 ```
 DefaultLimitNOFILE=65535
 ```
 
-Then reboot and check ulimit again.
+Then reboot and check the limit again.
 
 
 ## Docker Compose configuration
