@@ -1,6 +1,6 @@
 services:
   sgxwallet:
-    image: skalenetwork/sgxwallet_release:1.9.0-stable.2
+    image: skalenetwork/sgxwallet_release:<VERSION_TAG>
     restart: unless-stopped
     network_mode: host
     devices:

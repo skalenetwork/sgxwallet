@@ -1,6 +1,6 @@
 services:
   sgxwallet:
-    image: skalenetwork/sgxwallet_sim:develop-latest
+    image: skalenetwork/sgxwallet_sim:<VERSION_TAG>
     restart: unless-stopped
     ports:
       - "1026:1026"
