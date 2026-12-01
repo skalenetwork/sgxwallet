@@ -2,13 +2,7 @@ services:
   sgxwallet:
     image: skalenetwork/sgxwallet_sim:<VERSION_TAG>
     restart: unless-stopped
-    ports:
-      - "1026:1026"
-      - "1027:1027"
-      - "1028:1028"
-      - "1029:1029"
-      - "1030:1030"
-      - "1031:1031"
+    network_mode: host
     volumes:
       - ./sgx_data:/usr/src/sdk/sgx_data
       -  /dev/urandom:/dev/random
