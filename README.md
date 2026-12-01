@@ -38,16 +38,18 @@ git clone https://github.com/skalenetwork/sgxwallet.git --recurse-submodules
 
 The easiest way to try the sgxwallet server is to run a docker container in insecure simulation mode that emulates an SGX processor. Once you are familiar with the server, you can enable sgx on your machine and run it in secure production mode.
 
-First install docker-compose if you dont have it
+First install Docker Compose if you do not have it
 
 ```bash
-sudo apt-get install docker.io docker-compose
+sudo apt-get install docker.io docker-compose-v2
 ```
 
-Then run sgxwallet using docker-compose
+Then set the sgxwallet version: in `run_sgx_sim/docker-compose.yml`, replace `<VERSION_TAG>` in the `image:` line with the version tag you want to run. The available tags are listed on [Docker Hub](https://hub.docker.com/r/skalenetwork/sgxwallet_sim/tags). Until you do, `docker compose` fails with an `invalid reference format` error.
+
+After that, run sgxwallet using Docker Compose
 
 ```bash
-cd run_sgx_sim; sudo docker-compose up
+cd run_sgx_sim; sudo docker compose up
 ```
 
 Note: you need a machine that supports Intel AVX512 instruction set.  Most modern Intel CPUs support it. To verify you machine supports AVX512, run
@@ -58,8 +60,8 @@ cat /proc/cpuinfo | grep avx512
 ```
 
 
-Note: sgxwallet requires docker-compose for correct operation. You must always use 
-docker-compose and avoid using raw docker tools.
+Note: sgxwallet requires Docker Compose for correct operation. You must always use 
+Docker Compose and avoid using raw docker tools.
 
 Note: simulation mode is only to try sgxwallet. 
 In production, you need to run sgxwallet on a server that supports SGX.

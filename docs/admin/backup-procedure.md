@@ -3,21 +3,17 @@
 # SGXWallet Backup Procedure
 
 When SGXWallet is initialized, the server will write the backup key into `sgx_data/sgxwallet_backup_key.txt`.
-**This key must be securely recorded and stored.**
-Be sure to store this key in a safe place, then go into a docker container and securely remove it with the following command:
+**This key must be securely recorded and stored.**  
+Be sure to store a copy of this key in a safe place.
 
-```bash
-docker exec -it <SGX_CONTAINER_NAME> bash && srm -vz ./sgx_data/sgxwallet_backup_key.txt
-```
-
-Master-Slave replication is recommended to support the SGXWallet backup strategy. Below are general instructions for a basic backup and recovery process.
+Below are general instructions for a basic backup and recovery process.
 
 ## Backup SGXWallet (manual copy)
 
 1.  Stop the container:
 
 ```bash
-docker-compose down
+sudo docker compose down
 ```
 
 2.  Copy the entire `sgx_data` directory.
@@ -35,10 +31,8 @@ command: -s -y -d -b
 4.  Execute:
 
 ```bash
-docker-compose up -d
+sudo docker compose up -d
 ```
-
-5.  Edit the `docker-compose.yml` file, remove the `-b` flag.
 
 ## Upgrade SGXWallet
 
@@ -49,15 +43,15 @@ Ensure you have your backup key.
 1.  Stop the container:
 
 ```bash
-docker-compose down
+sudo docker compose down
 ```
 
 2.  Copy the entire `sgx_data` directory.
 
-3.  Edit the `docker-compose.yml` and add the `-b` flag to recover from backup and change image name.
+3.  Edit the `docker-compose.yml` and add the `-b` flag to recover from backup and set the image tag to the new version.
 
 ```yaml
-image: skalenetwork/<NEW_IMAGE>
+image: skalenetwork/sgxwallet_release:<VERSION_TAG>
 
 command: -s -y -d -b
 ```
@@ -67,7 +61,5 @@ command: -s -y -d -b
 6.  Execute:
 
 ```bash
-docker-compose up -d
+sudo docker compose up -d
 ```
-
-7.  Edit the `docker-compose.yml` file, remove the `-b` flag.

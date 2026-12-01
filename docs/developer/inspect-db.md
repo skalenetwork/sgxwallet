@@ -40,12 +40,6 @@ Example with Docker Compose:
 docker compose exec sgxwallet ./sgx_util -a
 ```
 
-If your environment uses legacy Compose syntax:
-
-```bash
-docker-compose exec sgxwallet ./sgx_util -a
-```
-
 ## Flags
 
 | Flag | Argument | Description | Endpoint |

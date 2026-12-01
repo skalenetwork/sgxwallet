@@ -2,15 +2,15 @@
 
 # Run in hardware secure mode
 
--   [Increase max process limit](#increase-max-process-limit)
+-   [Increase open file limit](#increase-open-file-limit)
 -   [Docker Compose configuration](#docker-compose-configuration)
 -   [Run sgxwallet in secure mode](#run-sgxwallet-in-secure-mode)
 -   [Start, stop and upgrade sgxwallet containers](#start-stop-and-upgrade-sgxwallet-containers)
 -   [Logging](#logging)
 
-## Increase max process limit
+## Increase open file limit
 
-sgxwallet requires an open file limit (`ulimit -n`) of at least 65535. It checks the limit at startup and does not start if the limit is lower.
+sgxwallet requires an open file limit (`ulimit -n`) of at least 65535. In hardware mode, it checks the limit at startup and does not start if the limit is lower. Simulation builds skip this check. The check is also skipped when the environment variable `NO_ULIMIT_CHECK` is set; do not set it in production.
 
 The `docker-compose.yml` files in `run_sgx` and `run_sgx_sim` set this limit for the sgxwallet container, so you do not need to change it on the host:
 
@@ -26,7 +26,7 @@ Keep this setting when you edit `docker-compose.yml`. If you start the container
 To display the limit inside the running container, run from the `run_sgx` or `run_sgx_sim` directory
 
 ```bash
-sudo docker-compose exec sgxwallet bash -c 'ulimit -n'
+sudo docker compose exec sgxwallet bash -c 'ulimit -n'
 ```
 
 Without this setting, the container inherits the limit from the host. If that limit is less than 65535, set it to 65535 by editing /etc/systemd/system.conf
@@ -41,20 +41,37 @@ Then reboot and check the limit again.
 
 ## Docker Compose configuration
 
-Install docker-compose:
+Install Docker Compose:
 
 ```bash
-sudo apt-get install docker.io docker-compose
+sudo apt-get install docker.io docker-compose-v2
 ```
 
-Edit `docker-compose.yml` as needed with the appropriate devices, ports, command flags, and healthcheck.
+Edit `docker-compose.yml` as needed with the appropriate devices, command flags, and healthcheck. The compose files use host networking, so sgxwallet listens directly on the host's network interfaces. Its port numbers are fixed and cannot be changed in `docker-compose.yml`; see [Ports](#ports).
+
+Note: All `docker compose` commands herein need to be issued from `run_sgx` directory. If running in simulation mode, use `run_sgx_sim`.
+
+Note: sgxwallet places all its data into the `sgx_data` directory, which is created when sgxwallet is initialized.
+**This directory must be backed up. Do not remove this directory!**
 
 ### Devices
 
-On Linux kernel >= 5.11, the device name should be /dev/sgx_enclave
+sgxwallet needs one device, `/dev/sgx_enclave`, which the SGX driver built into Linux 5.11 and later provides. `docker-compose.yml` passes it to the container:
 
-Otherwise, it is usually set to `/dev/mei0`.
-Please make sure to specify the correct device in `docker-compose.yml` .
+```yaml
+devices:
+  - "/dev/sgx_enclave"
+```
+
+To check that the device exists on the host, run
+
+```bash
+ls -l /dev/sgx_enclave
+```
+
+If the host runs a kernel older than 5.11 with Intel's separate SGX driver, the device is `/dev/isgx` instead; put that name in `docker-compose.yml`.
+
+sgxwallet does not use `/dev/mei0` or `/dev/sgx_provision`, so do not pass them to the container.
 
 ### Ports
 
@@ -100,64 +117,104 @@ Run the wallet with stdin detached, as the compose files do, and with `-y`, so t
 
 ### Healthcheck
 
-Healthcheck devices should match the same devices specified under `devices`.
+The `healthcheck` in `docker-compose.yml` checks that sgxwallet answers requests. Every 30 seconds it asks the informational server on port 1030 for the wallet's configuration (`getServerConfiguration`):
 
-Note: All docker-compose commands herein need to be issued from `run_sgx` directory. If running in simulation mode, use `run_sgx_sim`.
+```yaml
+healthcheck:
+  test: ["CMD", "curl", "-sf", "-m", "5", "-X", "POST",
+         "-H", "content-type: application/json",
+         "--data", "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getServerConfiguration\",\"params\":{}}",
+         "http://127.0.0.1:1030"]
+  interval: 30s
+  timeout: 10s
+  retries: 3
+  start_period: 180s
+```
 
-Note: sgxwallet places all its data into the `sgx_data` directory, which is created when sgxwallet is initialized.
-**This directory must be backed up. Do not remove this directory!**
+The request is read-only and needs no client certificate. sgxwallet starts port 1030 only after it has loaded the enclave, unsealed its storage key and started the JSON-RPC server, so an answer means startup has finished.
+
+-   For the first 180 seconds after the container starts, failed checks do not count. Startup in hardware mode can take more than a minute, because sgxwallet first contacts Intel's whitelist server and runs a firewall check.
+-   After three failed checks in a row, Docker marks the container `unhealthy`.
+
+To see the health status, run
+
+```bash
+sudo docker compose ps
+```
+
+The healthcheck has limits:
+
+-   Docker does not restart a container because it is `unhealthy`. The status is for you and your monitoring. If sgxwallet fails during startup, it exits, and `restart: unless-stopped` starts it again.
+-   An answer on port 1030 does not prove that the enclave can still sign. To test signing, you need a key and a client certificate.
 
 ## Run sgxwallet in secure mode
 
+Before the first start, set the sgxwallet version: in `run_sgx/docker-compose.yml`, replace `<VERSION_TAG>` in the `image:` line with the release tag you want to run. The available tags are listed on [Docker Hub](https://hub.docker.com/r/skalenetwork/sgxwallet_release/tags). Until you do, `docker compose` fails with an `invalid reference format` error.
+
+Then start sgxwallet:
+
 ```bash
-cd run_sgx; sudo docker-compose up -d
+cd run_sgx; sudo docker compose up -d
 ```
 
-The server should display: "SGX Server started".
+To check that the server has started, run `sudo docker compose logs` and look for the line `SGX Server started on port 1026`.
 
 If not, confirm that the SGX device drivers are correctly configured to the machine.
+
+On the first start, sgxwallet creates its storage key and writes the backup key to `sgx_data/sgxwallet_backup_key.txt`. Store a copy of this key in a safe place.
+
+The default `docker-compose.yml` does not include `-b`, because with `-b` sgxwallet expects an existing database and backup key, so the first start would fail. After the first start, add `-b` to `command:`, for example `command: -y -d -e -b`, and keep it there. sgxwallet then restores the storage key from the backup key file on every start, so the wallet keeps working after you upgrade to a new image. See [Start, stop and upgrade sgxwallet containers](#start-stop-and-upgrade-sgxwallet-containers).
 
 ## Start, stop and upgrade sgxwallet containers
 
 To run the server as a daemon, do
 
 ```bash
-sudo docker-compose up -d
+sudo docker compose up -d
 ```
 
 To stop/start the server do
 
 ```bash
-sudo docker-compose stop
-sudo docker-compose start
+sudo docker compose stop
+sudo docker compose start
 ```
 
 To view server logs do
 
 ```bash
-sudo docker-compose logs
+sudo docker compose logs
 ```
 
 To upgrade sgxwallet to a different version:
 
-1.  First stop the container:
+A new image usually contains a different enclave build, which cannot unseal the storage key sealed by the old one. With the `-b` flag, sgxwallet restores the storage key from the backup key file every time it starts. Before you upgrade, make sure that:
+
+-   `sgx_data/sgxwallet_backup_key.txt` contains the wallet's backup key;
+-   `command:` in `docker-compose.yml` includes `-b`, for example `command: -y -d -e -b`.
+
+Then:
+
+1.  Stop the container:
 
 ```bash
-sudo docker-compose stop
+sudo docker compose stop
 ```
 
 2.  Edit `docker-compose.yml` with the appropriate container tag:
 
 ```yaml
-image: skalenetwork/sgxwallet:<TAG>
+image: skalenetwork/sgxwallet_release:<VERSION_TAG>
 ```
 
 3.  Pull and start the container:
 
 ```bash
-sudo docker-compose pull
-sudo docker-compose up
+sudo docker compose pull
+sudo docker compose up -d
 ```
+
+4.  Check that the new version has started. `sudo docker compose ps` should show the container as `healthy` within a few minutes, and `sudo docker compose logs` shows the version sgxwallet is running.
 
 ## Logging
 
@@ -172,4 +229,4 @@ logging:
 
 ```
 
-See docker-compose documentation for more options.
+See the Docker Compose documentation for more options.
