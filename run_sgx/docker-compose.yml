@@ -4,8 +4,7 @@ services:
     restart: unless-stopped
     network_mode: host
     devices:
-      - "/dev/isgx"
-      - "/dev/mei0"
+      - "/dev/sgx_enclave"
     volumes:
       - ./sgx_data:/usr/src/sdk/sgx_data
       -  /dev/urandom:/dev/random
