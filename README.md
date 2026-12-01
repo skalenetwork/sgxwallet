@@ -52,12 +52,13 @@ After that, run sgxwallet using Docker Compose
 cd run_sgx_sim; sudo docker compose up
 ```
 
-Note: you need a machine that supports Intel AVX512 instruction set.  Most modern Intel CPUs support it. To verify you machine supports AVX512, run
-
+Note: you need a 64-bit x86 machine whose CPU supports the AVX2 instruction set (Intel Haswell or newer, or a comparable AMD CPU). To verify that your machine supports AVX2, run
 
 ```
-cat /proc/cpuinfo | grep avx512
+grep -o -w -m1 avx2 /proc/cpuinfo
 ```
+
+The command prints `avx2` if the CPU supports it.
 
 
 Note: sgxwallet requires Docker Compose for correct operation. You must always use 
