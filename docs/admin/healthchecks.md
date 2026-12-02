@@ -25,7 +25,7 @@ If sgxwallet runs with `-n` or `-0`, the JSON-RPC server uses plain HTTP on port
 curl -X POST --data '{"jsonrpc":"2.0","id":1,"method":"getServerStatus","params":{}}' -H 'content-type:application/json;' http://<SGX_SERVER_IP>:1029
 ```
 
-From sgxwallet 1.11.0 two informational calls report the options the server runs with and a summary of the client certificates it has issued:
+From sgxwallet 1.10.4 two informational calls report the options the server runs with and a summary of the client certificates it has issued:
 
 ```bash
 curl --cert <PATH_TO_CERTS>/file.crt --key <PATH_TO_CERTS>/file.key -X POST --data '{"jsonrpc":"2.0","id":7,"method":"getServerOptions","params":{}}' -H 'content-type:application/json;' <YOUR_SGX_SERVER_URL> -k
