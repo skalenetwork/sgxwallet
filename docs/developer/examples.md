@@ -24,7 +24,13 @@ sudo docker run -d --network host --ulimit nofile=65535:65535 -v "$(pwd)/sgx_dat
 
 This will run the server in a Docker container named sgxwallet. The wallet keeps its database and keys in the `sgx_data` directory under your current directory, so they survive when the container is removed. The flags after the image name are passed to sgxwallet: `-y` skips the backup key confirmation prompt, `-d` turns on debug logging and `-e` enforces key ownership for ZMQ requests.
 
-On its first start, sgxwallet writes its backup key to `sgx_data/sgxwallet_backup_key.txt`. You need this key to restore the wallet from a backup and to upgrade it to a new image; see [Backup procedure](../admin/backup-procedure.md). Copy the key to a safe place.
+On its first start, sgxwallet writes its backup key to `sgx_data/sgxwallet_backup_key.txt`. You need this key to restore the wallet from a backup and to upgrade it to a new image; see [Backup procedure](../admin/backup-procedure.md). Copy the key to a safe place, then securely delete the file:
+
+```bash
+sudo docker exec sgxwallet srm -vz sgx_data/sgxwallet_backup_key.txt
+```
+
+sgxwallet does not need the file to restart, because it keeps the storage key sealed in its database.
 
 You can start and stop running sgxwallet container by doing
 

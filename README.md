@@ -52,6 +52,8 @@ After that, run sgxwallet using Docker Compose
 cd run_sgx_sim; sudo docker compose up
 ```
 
+Note: `run_sgx_sim/docker-compose.yml` uses host networking (`network_mode: host`), which works as is on Linux. On Docker Desktop (macOS or Windows), host networking is an opt-in feature available from Docker Desktop 4.34: sign in to your Docker account, open Settings > Resources > Network, check "Enable host networking", and select "Apply and restart". Without it, ports 1026-1031 are not reachable from your machine. Host networking does not work when Enhanced Container Isolation is enabled.
+
 Note: you need a 64-bit x86 machine whose CPU supports the AVX2 instruction set (Intel Haswell or newer, or a comparable AMD CPU). To verify that your machine supports AVX2, run
 
 ```

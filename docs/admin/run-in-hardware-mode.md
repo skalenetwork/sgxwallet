@@ -161,9 +161,13 @@ To check that the server has started, run `sudo docker compose logs` and look fo
 
 If not, confirm that the SGX device drivers are correctly configured to the machine.
 
-On the first start, sgxwallet creates its storage key and writes the backup key to `sgx_data/sgxwallet_backup_key.txt`. Store a copy of this key in a safe place.
+On the first start, sgxwallet creates its storage key and writes the backup key to `sgx_data/sgxwallet_backup_key.txt`. Store a copy of this key in a safe place outside the wallet machine, then securely delete the file:
 
-The default `docker-compose.yml` does not include `-b`, because with `-b` sgxwallet expects an existing database and backup key, so the first start would fail. After the first start, add `-b` to `command:`, for example `command: -y -d -e -b`, and keep it there. sgxwallet then restores the storage key from the backup key file on every start, so the wallet keeps working after you upgrade to a new image. See [Start, stop and upgrade sgxwallet containers](#start-stop-and-upgrade-sgxwallet-containers).
+```bash
+sudo docker compose exec sgxwallet srm -vz sgx_data/sgxwallet_backup_key.txt
+```
+
+sgxwallet does not need the file to restart, because it keeps the storage key sealed in its database. You need the backup key again only to recover from a backup or to upgrade to a new image. Do not add `-b` to `command:` for normal operation: with `-b`, sgxwallet reads the key file on every start and does not start without it.
 
 ## Start, stop and upgrade sgxwallet containers
 
@@ -188,12 +192,7 @@ sudo docker compose logs
 
 To upgrade sgxwallet to a different version:
 
-A new image usually contains a different enclave build, which cannot unseal the storage key sealed by the old one. With the `-b` flag, sgxwallet restores the storage key from the backup key file every time it starts. Before you upgrade, make sure that:
-
--   `sgx_data/sgxwallet_backup_key.txt` contains the wallet's backup key;
--   `command:` in `docker-compose.yml` includes `-b`, for example `command: -y -d -e -b`.
-
-Then:
+A new image usually contains a different enclave build, which cannot unseal the storage key sealed by the old one. On its first start, the new image must restore the storage key from the backup key, using `-b`. Have the backup key ready. To keep a copy of the data to fall back on, back up `sgx_data` first; see [Backup procedure](backup-procedure.md).
 
 1.  Stop the container:
 
@@ -201,20 +200,37 @@ Then:
 sudo docker compose stop
 ```
 
-2.  Edit `docker-compose.yml` with the appropriate container tag:
+2.  Write the backup key into `sgx_data/sgxwallet_backup_key.txt`.
+
+3.  Edit `docker-compose.yml`: set the container tag and add `-b` to the flags the wallet already runs with. See [Command flags for recovery and upgrade](backup-procedure.md#command-flags-for-recovery-and-upgrade).
 
 ```yaml
 image: skalenetwork/sgxwallet_release:<VERSION_TAG>
+command: -y -d -e -b
 ```
 
-3.  Pull and start the container:
+4.  Pull and start the container:
 
 ```bash
 sudo docker compose pull
 sudo docker compose up -d
 ```
 
-4.  Check that the new version has started. `sudo docker compose ps` should show the container as `healthy` within a few minutes, and `sudo docker compose logs` shows the version sgxwallet is running.
+5.  Check that the new version has started. `sudo docker compose ps` should show the container as `healthy` within a few minutes, and `sudo docker compose logs` shows the version sgxwallet is running.
+
+6.  Securely delete the backup key file:
+
+```bash
+sudo docker compose exec sgxwallet srm -vz sgx_data/sgxwallet_backup_key.txt
+```
+
+7.  Remove `-b` from `command:` in `docker-compose.yml` and apply the change:
+
+```bash
+sudo docker compose up -d
+```
+
+Docker Compose recreates the container without `-b`. sgxwallet now starts from the storage key that it has sealed in its database.
 
 ## Logging
 
