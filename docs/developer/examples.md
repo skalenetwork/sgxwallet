@@ -14,19 +14,29 @@ source sgx-sdk-build/sgxsdk/environment;
 
 ## Run Docker container
 
-Depending on whether you built a docker container or pulled it from docker hub, use the appropriate docker image name (e.g. sgxwallet_base, sgxwalletsim, ...) and execute:
+To run sgxwallet for real use, start it with Docker Compose from the `run_sgx` directory, or `run_sgx_sim` for simulation mode, as described in the [README](../../README.md) and the [Admin guide](../admin/admin-guide.md). The `docker run` command below is for quick experiments only.
+
+The published images are `skalenetwork/sgxwallet_release:<VERSION_TAG>` for SGX hardware and `skalenetwork/sgxwallet_sim:<VERSION_TAG>` for simulation mode. If you built the image yourself, use your local image name instead. To run the hardware image, execute:
 
 ```bash
-sudo docker run -di --network host --ulimit nofile=65535:65535 -v /dev/random:/dev/urandom --device /dev/isgx --device /dev/mei0 --name sgxwallet <sgx-docker-image>
+sudo docker run -d --network host --ulimit nofile=65535:65535 -v "$(pwd)/sgx_data:/usr/src/sdk/sgx_data" -v /dev/urandom:/dev/random --device /dev/sgx_enclave --name sgxwallet skalenetwork/sgxwallet_release:<VERSION_TAG> -y -d -e
 ```
 
-This will run the server in a Docker container named sgxwallet
+This will run the server in a Docker container named sgxwallet. The wallet keeps its database and keys in the `sgx_data` directory under your current directory, so they survive when the container is removed. The flags after the image name are passed to sgxwallet: `-y` skips the backup key confirmation prompt, `-d` turns on debug logging and `-e` enforces key ownership for ZMQ requests.
+
+On its first start, sgxwallet writes its backup key to `sgx_data/sgxwallet_backup_key.txt`. You need this key to restore the wallet from a backup and to upgrade it to a new image; see [Backup procedure](../admin/backup-procedure.md). Copy the key to a safe place, then securely delete the file:
+
+```bash
+sudo docker exec sgxwallet srm -vz sgx_data/sgxwallet_backup_key.txt
+```
+
+sgxwallet does not need the file to restart, because it keeps the storage key sealed in its database.
 
 You can start and stop running sgxwallet container by doing
 
 ```bash
-docker stop sgxwallet
-docker start sgxwallet
+sudo docker stop sgxwallet
+sudo docker start sgxwallet
 
 ```
 

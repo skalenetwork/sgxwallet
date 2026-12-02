@@ -36,10 +36,10 @@ To verify a correct installation, run `sudo docker run hello-world`
 ### 2.1 Install Docker Compose
 
 ```bash
-sudo apt-get install -y docker-compose
+sudo apt-get install -y docker-compose-v2
 ```
 
-To verify a correct installation, run `docker-compose version`
+To verify a correct installation, run `docker compose version`
 
 For details on Docker installation, see <https://docs.docker.com/engine/installation/linux/ubuntu> and <https://docs.docker.com/compose/install/#install-compose>
 
