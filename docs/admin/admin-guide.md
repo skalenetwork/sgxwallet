@@ -5,7 +5,7 @@
 -   [Verify that your hardware and software can run SGX](../common/prerequisites.md)
 -   [Enable SGX](../common/enabling-sgx.md)
 -   [Start, stop and upgrade sgxwallet](run-in-hardware-mode.md)
-    -   [Increase max process limit](run-in-hardware-mode.md#increase-max-process-limit)
+    -   [Increase open file limit](run-in-hardware-mode.md#increase-open-file-limit)
     -   [Docker Compose configuration](run-in-hardware-mode.md#docker-compose-configuration)
     -   [Run sgxwallet in secure mode](run-in-hardware-mode.md#run-sgxwallet-in-secure-mode)
     -   [Start, stop and upgrade sgxwallet containers](run-in-hardware-mode.md#start-stop-and-upgrade-sgxwallet-containers)

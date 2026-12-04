@@ -1,21 +1,27 @@
-version: '3'
 services:
   sgxwallet:
-    image: skalenetwork/sgxwallet_sim:develop-latest
+    image: skalenetwork/sgxwallet_sim:<VERSION_TAG>
     restart: unless-stopped
-    ports:
-      - "1026:1026"
-      - "1027:1027"
-      - "1028:1028"
-      - "1029:1029"
-      - "1030:1030"
-      - "1031:1031"
+    network_mode: host
     volumes:
       - ./sgx_data:/usr/src/sdk/sgx_data
       -  /dev/urandom:/dev/random
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "4"
     command: -s -y -e
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "-m", "5", "-X", "POST",
+             "-H", "content-type: application/json",
+             "--data", "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getServerConfiguration\",\"params\":{}}",
+             "http://127.0.0.1:1030"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
