@@ -26,15 +26,57 @@ This repo includes the **_sgx_enable_** utility. To enable SGX run:
 sudo ./sgx_enable
 ```
 
-Note: if you are not using Ubuntu 20.04 (Not recommended!), you may need
-to rebuild the sgx-software-enable utility before use by typing:
+Note: if `sgx_enable` does not run on your system, rebuild the
+sgx-software-enable utility before use by typing:
 
 ```bash
 cd sgx-software-enable;
 make
 ```
 
-## Install SGX driver (for Linux kernel < 5.11)
+## Check the SGX driver
+
+What you need to do depends on the Linux kernel version. To print it, run
+
+```bash
+uname -r
+```
+
+### Linux kernel 5.11 and later
+
+Linux 5.11 and later include the SGX driver, so you do not need to install one. Ubuntu 24.04, the recommended host system, is in this group.
+
+After you have enabled SGX in BIOS and rebooted, check that the driver has created the device that sgxwallet uses:
+
+```bash
+ls -l /dev/sgx_enclave
+```
+
+The `docker-compose.yml` in `run_sgx` passes this device to the sgxwallet container. See [Devices](../admin/run-in-hardware-mode.md#devices).
+
+If `/dev/sgx_enclave` does not exist:
+
+-   Check that the processor supports Flexible Launch Control (FLC). The built-in driver works only on processors with FLC. The following command prints `sgx_lc` if the processor supports it:
+
+    ```bash
+    grep -o -w -m1 sgx_lc /proc/cpuinfo
+    ```
+
+    If it prints nothing, you need a processor with FLC to run sgxwallet on this kernel.
+
+-   Check the kernel log for SGX messages:
+
+    ```bash
+    sudo dmesg | grep -i sgx
+    ```
+
+    If there are no SGX messages, SGX is probably not enabled. Check the BIOS settings described above.
+
+Do not install Intel's separate SGX driver on these kernels.
+
+### Linux kernel older than 5.11
+
+Older kernels need Intel's separate SGX driver, which creates the device `/dev/isgx`.
 
 Install make and gcc if you do not have it:
 
@@ -65,14 +107,19 @@ And then follow instructions in README.md
 
 ## Troubleshooting Installation
 
--   If the message `intel_sgx: SGX is not enabled` appears in `/var/log/syslog`
-    Intel SGX needs to be enabled in BIOS.
+### Troubleshooting on Linux kernel 5.11 and later
 
--   If you are running in Intel SGX hardware mode, make sure you have device
-    `/dev/isgx` (and not `/dev/sgx`). Review the Intel SGX device driver
-    installation instructions above. If you have `/dev/sgx` the
-    device driver must be removed first.
+-   sgxwallet needs the device `/dev/sgx_enclave`. A `/dev/sgx/` directory
+    may also exist; this is normal, so do not remove any driver.
+-   If `/dev/sgx_enclave` is missing, follow the checks in
+    [Linux kernel 5.11 and later](#linux-kernel-511-and-later).
+    Do not install Intel's separate SGX driver.
 
--   If you are running in Intel SGX hardware mode, you need to modify
-    the `ias_api_key` in `config/tcs_config.toml` with your
-    IAS Subscription key obtained in the instructions above.
+### Troubleshooting on Linux kernel older than 5.11
+
+-   If the message `intel_sgx: SGX is not enabled` appears in `/var/log/syslog`,
+    enable Intel SGX in BIOS.
+-   Make sure you have the device `/dev/isgx` (and not `/dev/sgx`). If you have
+    `/dev/sgx`, a different SGX driver is installed; remove it, then install the
+    driver as described in
+    [Linux kernel older than 5.11](#linux-kernel-older-than-511).

@@ -86,7 +86,7 @@ python3 format.py
 The base container includes software common to hardware mode and simulation mode.
 
 ```bash
-sudo docker build -t sgxwallet_base .
+sudo docker build -t sgxwallet_base -f ./DockerfileBase .
 
 ```
 

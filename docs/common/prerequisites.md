@@ -17,7 +17,7 @@ This document describes how to install and configure these required components.
 
 ### 1. Recommended host system
 
-SGXWallet has been tested and should be run on Ubuntu 22.04.
+SGXWallet has been tested and should be run on Ubuntu 24.04.
 
 Sgxwallet may run on other Linux distributions, but the installation process is likely to be more complicated, and the use of other distributions is not supported by their respective communities at this time.
 
@@ -25,7 +25,7 @@ Sgxwallet may run on other Linux distributions, but the installation process is 
 
 ### 2. Install Docker engine
 
-Docker engine is pre-installed on Ubuntu 22.04.  You can re-install it as described below
+Docker Engine is pre-installed on Ubuntu 24.04. You can re-install it as described below
 
 ```bash
 sudo apt-get install -y docker.io
@@ -36,10 +36,10 @@ To verify a correct installation, run `sudo docker run hello-world`
 ### 2.1 Install Docker Compose
 
 ```bash
-sudo apt-get install -y docker-compose
+sudo apt-get install -y docker-compose-v2
 ```
 
-To verify a correct installation, run `docker-compose version`
+To verify a correct installation, run `docker compose version`
 
 For details on Docker installation, see <https://docs.docker.com/engine/installation/linux/ubuntu> and <https://docs.docker.com/compose/install/#install-compose>
 

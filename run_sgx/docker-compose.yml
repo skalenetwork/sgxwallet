@@ -1,15 +1,17 @@
-version: '3'
 services:
   sgxwallet:
-    image: skalenetwork/sgxwallet_release:1.9.0-stable.2
+    image: skalenetwork/sgxwallet_release:<VERSION_TAG>
     restart: unless-stopped
     network_mode: host
     devices:
-      - "/dev/isgx"
-      - "/dev/mei0"
+      - "/dev/sgx_enclave"
     volumes:
       - ./sgx_data:/usr/src/sdk/sgx_data
       -  /dev/urandom:/dev/random
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     logging:
       driver: json-file
       options:
@@ -17,5 +19,11 @@ services:
         max-file: "4"
     command: -y -d -e
     healthcheck:
-      test: ["CMD", "ls", "/dev/isgx", "/dev/mei0"]
-
+      test: ["CMD", "curl", "-sf", "-m", "5", "-X", "POST",
+             "-H", "content-type: application/json",
+             "--data", "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getServerConfiguration\",\"params\":{}}",
+             "http://127.0.0.1:1030"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
